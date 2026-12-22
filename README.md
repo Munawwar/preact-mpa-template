@@ -3,7 +3,7 @@
 Example repo to start a multi-page app/website (MPA) with Preact and Fastify ([esbuild version on main](https://github.com/Munawwar/preact-mpa-template/tree/main), [vite version here](https://github.com/Munawwar/preact-mpa-template/tree/vite)). If you don't need server side rendering (SSR) check [preact-spa-template](https://github.com/Munawwar/preact-spa-template).
 
 - <span aria-hidden>🐇</span> No build¹
-- <span aria-hidden>🤵‍♂️</span> Fastify server (HTTP/2)
+- <span aria-hidden>🤵‍♂️</span> Fastify server (optional HTTP/2)
 - <span aria-hidden>🔄</span> Live reload on dev
 - <span aria-hidden>⚡</span> Preloads pages on mouse hover / touch start (using [instant.page](https://instant.page/)²)
 - <span aria-hidden>🌐</span> Static files deployable to S3 behind a CDN
@@ -16,19 +16,6 @@ NOTE: Requires Node.js 20.6+ (tested on Node 22) for `module.register()` ([hot-h
 
 ## Dev setup
 
-For HTTP/2 to work, a self-signed certificate and key need to be created:
-
-```sh
-mkdir certs
-cd certs
-openssl req -x509 -out localhost.crt -keyout localhost.key \
-  -newkey rsa:2048 -nodes -sha256 \
-  -subj '/CN=localhost' -extensions EXT -config <( \
-   printf "[dn]\nCN=localhost\n[req]\ndistinguished_name = dn\n[EXT]\nsubjectAltName=DNS:localhost\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth")
-```
-
-Then
-
 ```sh
 npm run ci:all
 
@@ -38,6 +25,19 @@ npm run dev
 # Prod
 npm run hash
 npm run start
+```
+
+### Optional: enable HTTP/2 locally
+
+If `certs/localhost.key` and `certs/localhost.crt` exist, the server automatically starts with HTTPS + HTTP/2 (otherwise it uses plain HTTP):
+
+```sh
+mkdir certs
+cd certs
+openssl req -x509 -out localhost.crt -keyout localhost.key \
+  -newkey rsa:2048 -nodes -sha256 \
+  -subj '/CN=localhost' -extensions EXT -config <( \
+   printf "[dn]\nCN=localhost\n[req]\ndistinguished_name = dn\n[EXT]\nsubjectAltName=DNS:localhost\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth")
 ```
 
 VSCode note: Install the [htm-tools](https://github.com/Munawwar/htm-tools) VS Code extension (`htm-vscode.vsix`) for syntax highlighting (both `htm` tagged templates and `/* html */` string templates), autocompletion, hover types, and live HTML/TypeScript diagnostics.

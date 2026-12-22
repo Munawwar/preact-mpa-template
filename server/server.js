@@ -14,16 +14,24 @@ import {
 
 const port = Number(process.env.PORT) || serverDefaultPort
 const isDevelopment = process.env.NODE_ENV !== 'production'
+const certKeyPath = 'certs/localhost.key'
+const certPath = 'certs/localhost.crt'
+const hasCerts = fs.existsSync(certKeyPath) && fs.existsSync(certPath)
 
 process.title = 'preact-mpa-template'
 
-const app = Fastify({
-  http2: true,
-  https: {
-    key: fs.readFileSync('certs/localhost.key'),
-    cert: fs.readFileSync('certs/localhost.crt'),
-  },
-})
+/** @type {import('fastify').FastifyInstance<AppServer>} */
+const app = /** @type {any} */ (
+  hasCerts
+    ? Fastify({
+        http2: true,
+        https: {
+          key: fs.readFileSync(certKeyPath),
+          cert: fs.readFileSync(certPath),
+        },
+      })
+    : Fastify()
+)
 
 // TODO: If you move your files to S3/CDN then you can remove this middleware.
 await app.register(compressMiddleware)
@@ -31,9 +39,8 @@ await app.register(staticMiddleware, {
   root: publicDirectory,
   prefix: publicURLPath,
   index: false,
-  cacheControl: false,
-  setHeaders(res) {
-    res.setHeader(
+  setHeaders(reply) {
+    reply.header(
       'Cache-Control',
       isDevelopment ? 'max-age=0' : 'public, max-age=604800, immutable', // 7 days cache
     )
@@ -48,15 +55,14 @@ await app.register(staticMiddleware, {
   prefix: `${clientModulesURLPath}/`,
   index: false,
   decorateReply: false,
-  cacheControl: false,
-  setHeaders(res, filePath) {
+  setHeaders(reply, filePath) {
     const relPath = path.relative(clientModulesDirectory, filePath)
     const pkgDirName = relPath.match(/^(@[^/]+\/[^/]+|[^/]+)/)?.[1] ?? ''
     const isVersioned = /^(@[^/]+\/)?[^/]+@/.test(pkgDirName)
     const isSymlink =
       Boolean(pkgDirName) &&
       fs.lstatSync(path.join(clientModulesDirectory, pkgDirName)).isSymbolicLink()
-    res.setHeader(
+    reply.header(
       'Cache-Control',
       isVersioned && !isSymlink ? 'public, max-age=31536000, immutable' : 'max-age=0',
     )
@@ -102,7 +108,7 @@ app.setErrorHandler(function (error, request, reply) {
 try {
   await app.listen({ port })
   // oxlint-disable-next-line no-console
-  console.log(`Server running at https://localhost:${port}`)
+  console.log(`Server running at ${hasCerts ? 'https' : 'http'}://localhost:${port}`)
 } catch (err) {
   app.log.error(err)
   process.exit(1)

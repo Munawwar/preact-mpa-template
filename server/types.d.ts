@@ -1,3 +1,4 @@
+// Upstream folder-hash@6.0.0 omits optional params on its generated index.d.mts
 declare module 'folder-hash' {
   export interface HashOptions {
     algo?: string
@@ -26,12 +27,9 @@ declare module 'livereload' {
   export function createServer(options?: LiveReloadServerOptions): LiveReloadServer
 }
 
+type AppServer = import('node:http').Server | import('node:http2').Http2SecureServer
 type AppRequest = import('fastify').FastifyRequest<
   import('fastify').RouteGenericInterface,
-  import('node:http2').Http2SecureServer
+  AppServer
 >
-
-type AppReply = import('fastify').FastifyReply<
-  import('fastify').RouteGenericInterface,
-  import('node:http2').Http2SecureServer
->
+type AppReply = import('fastify').FastifyReply<import('fastify').RouteGenericInterface, AppServer>
