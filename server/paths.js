@@ -1,33 +1,51 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { hashElement } from 'folder-hash'
+import fs, { promises as fsPromises } from 'node:fs'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, `../`);
+const isProduction = process.env.NODE_ENV === 'production'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(__dirname, '../')
+const clientDirectory = path.join(root, 'client')
+const publicDirectoryRelative = 'client/public/'
+const publicDirectory = path.join(clientDirectory, 'public')
+const clientModulesDirectory = path.join(clientDirectory, 'client_modules')
+const clientModulesURLPath = '/client_modules'
+const importMapFile = path.join(clientDirectory, 'importmap.json')
 
-const publicURLPath = '/public';
-const publicDirectoryRelative = 'public';
-const publicDirectory = path.join(root, publicDirectoryRelative);
+const serverDefaultPort = 5132
+const livereloadServerPort = 35729
 
-const publicBuildURLPath = '/public/dist';
-const publicBuildDirectoryRelative = path.join(publicDirectoryRelative, 'dist');
-const publicBuildDirectory = path.join(root, publicDirectoryRelative, 'dist');
+async function computePublicDirHash() {
+  const { hash } = await hashElement(publicDirectory, {
+    algo: 'sha256',
+    folders: { exclude: ['.*'] },
+    files: { exclude: ['.*', 'Thumbs.db'] },
+  })
+  return hash.slice(0, 8).replace(/\+/g, '-')
+}
 
-const ssrDirectoryRelative = 'dist-ssr';
-const ssrDirectory = path.join(root, ssrDirectoryRelative);
+const hashFile = path.join(__dirname, 'hash.txt')
+/** @type {string} */
+let publicURLPath
 
-const serverDefaultPort = 5132;
-const livereloadServerPort = 35729;
+if (isProduction && fs.existsSync(hashFile)) {
+  publicURLPath = `/public/${(await fsPromises.readFile(hashFile, { encoding: 'utf-8' })).trim()}`
+} else {
+  publicURLPath = `/public/${await computePublicDirHash()}`
+}
 
 export {
+  __dirname,
   root,
-  publicURLPath,
-  publicBuildURLPath,
+  clientDirectory,
   publicDirectory,
-  // publicDirectoryRelative,
-  publicBuildDirectory,
-  publicBuildDirectoryRelative,
-  ssrDirectory,
-  ssrDirectoryRelative,
+  publicDirectoryRelative,
+  publicURLPath,
+  clientModulesDirectory,
+  clientModulesURLPath,
+  importMapFile,
   serverDefaultPort,
-  livereloadServerPort
-};
+  livereloadServerPort,
+  computePublicDirHash,
+}

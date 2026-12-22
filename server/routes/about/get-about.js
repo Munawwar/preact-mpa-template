@@ -1,44 +1,41 @@
-import { renderToString } from "preact-render-to-string";
-import { stringify } from "html-safe-json";
-// You cannot use JSON.stringify directly while interpolating string into a <script>
-// tag, because it won't escape stuff like </script> tags and can lead to XSS attacks
-import getPage from "../../getPage.js";
-import { publicURLPath } from '../../paths.js';
+import { stringify } from 'html-safe-json'
+import getPage from '../../getPage.js'
+import { publicURLPath } from '../../paths.js'
 
 /**
- * @param {import('fastify').FastifyRequest} request
- * @param {import('fastify').FastifyReply} reply
+ * @param {AppRequest} req
+ * @param {AppReply} reply
  */
-export default async (request, reply) => {
-  // Find the built code of client/pages/about/about.page.jsx
+export default async (req, reply) => {
   const {
     js,
     preloadJs,
     css,
     exports: { pageToHtml },
-    liveReloadScript
-  } = await getPage('about', request.hostname);
+    liveReloadScript,
+    importMaps,
+  } = await getPage('about', req.hostname)
 
-  const { pathname: urlPathname } = new URL(request.url, 'http://localhost');
-  const pageContext = { urlPathname }; // assume data is from a database.
-  // So you cannot assume this data is free from XSS attempts
-  const pageHtml = pageToHtml(pageContext, renderToString);
-  const html = /* html */`
+  const { pathname } = new URL(req.url, 'http://localhost')
+  const pageContext = { urlPathname: pathname, publicURLPath }
+  const pageHtml = await pageToHtml(pageContext)
+  const html = /* html */ `
     <!DOCTYPE html>
     <html>
       <head>
+        ${importMaps}
         <link rel="stylesheet" href="${css}">
-        ${preloadJs.map((js) => /* html */`<link rel="modulepreload" href="${js}">`).join('\n')}
+        ${preloadJs.map((url) => /* html */ `<link rel="modulepreload" href="${url}">`).join('\n')}
         <script>window.pageContext=${stringify(pageContext)};</script>
         <script type="module" src="${js}"></script>
         <script src="${publicURLPath}/instant.page-5.2.0.js" type="module" fetchpriority="low"></script>
-        ${liveReloadScript ? /* html */`<script src="${liveReloadScript}"></script>` : ''}
+        ${liveReloadScript ? /* html */ `<script src="${liveReloadScript}"></script>` : ''}
       </head>
       <body id="root" data-instant-intensity="150" data-instant-specrules="prerender">
         ${pageHtml}
       </body>
     </html>
-  `;
+  `
 
-  return reply.status(200).header('Content-Type', 'text/html').send(html);
-};
+  return reply.status(200).header('Content-Type', 'text/html').send(html)
+}

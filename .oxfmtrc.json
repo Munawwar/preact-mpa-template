@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "useTabs": false,
+  "singleQuote": true,
+  "semi": false,
+  "ignorePatterns": [
+    "package-lock.json",
+    "server/package-lock.json",
+    "client/package-lock.json",
+    "server/hash.txt",
+    "dist/**",
+    "dist-ssr/**",
+    "public/dist/**",
+    "client/client_modules/**",
+    "client/importmap.json",
+    "client/.nudeps/**",
+    "client/public/instant.page-5.2.0.js",
+    "client/vendor/**",
+    "tsconfig*.json"
+  ]
+}

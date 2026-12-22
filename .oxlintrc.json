@@ -1,0 +1,83 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "oxc", "unicorn"],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "dist/**",
+    "dist-ssr/**",
+    "public/dist/**",
+    "client/client_modules/**",
+    "client/importmap.json",
+    "client/.nudeps/**",
+    "client/public/instant.page-5.2.0.js",
+    "client/vendor/**"
+  ],
+  "rules": {
+    "no-console": "warn",
+    "import/extensions": ["error", "ignorePackages"]
+  },
+  "overrides": [
+    {
+      "files": ["client/public/**/*.js"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "preact-render-to-string",
+                "message": "preact-render-to-string is SSR-only and may only be dynamically imported in client/public/page-common.js."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "(^|/)server(/|$)",
+                "message": "Client code in client/public/ must not import from server/."
+              },
+              {
+                "regex": "^node:",
+                "message": "Client code in client/public/ must not import Node.js built-in modules."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/public/page-common.js"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "(^|/)server(/|$)",
+                "message": "Client code in client/public/ must not import from server/."
+              },
+              {
+                "regex": "^node:",
+                "message": "Client code in client/public/ must not import Node.js built-in modules."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/**/*.js"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "(^|/)client(/|$)",
+                "message": "Server code must not import from client/ (load pages via getPage.js)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

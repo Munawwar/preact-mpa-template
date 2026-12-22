@@ -1,115 +1,109 @@
-import fastify from 'fastify';
-import fastifyStatic from '@fastify/static';
-import fastifyCompress from '@fastify/compress';
-import routes from './routes/routes.js';
+import fs from 'node:fs'
+import path from 'node:path'
+import Fastify from 'fastify'
+import staticMiddleware from '@fastify/static'
+import compressMiddleware from '@fastify/compress'
+import routes from './routes/routes.js'
 import {
   publicURLPath,
   publicDirectory,
+  clientModulesDirectory,
+  clientModulesURLPath,
   serverDefaultPort,
-  livereloadServerPort
-} from './paths.js';
-const port = process.env.PORT || serverDefaultPort;
+} from './paths.js'
 
-process.title = 'preact-mpa-template';
+const port = Number(process.env.PORT) || serverDefaultPort
+const isDevelopment = process.env.NODE_ENV !== 'production'
 
-const app = fastify();
+process.title = 'preact-mpa-template'
 
-await app.register(fastifyCompress);
-await app.register(fastifyStatic, {
+const app = Fastify({
+  http2: true,
+  https: {
+    key: fs.readFileSync('certs/localhost.key'),
+    cert: fs.readFileSync('certs/localhost.crt'),
+  },
+})
+
+// TODO: If you move your files to S3/CDN then you can remove this middleware.
+await app.register(compressMiddleware)
+await app.register(staticMiddleware, {
   root: publicDirectory,
   prefix: publicURLPath,
-  immutable: true,
-  maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
-});
+  index: false,
+  cacheControl: false,
+  setHeaders(res) {
+    res.setHeader(
+      'Cache-Control',
+      isDevelopment ? 'max-age=0' : 'public, max-age=604800, immutable', // 7 days cache
+    )
+  },
+})
+
+// Serve nudeps-managed dependencies from /client_modules/.
+// Versioned, non-symlinked directories (e.g. preact@10.29.8/) are immutable even in dev;
+// unversioned alias symlinks and locally-linked packages always revalidate.
+await app.register(staticMiddleware, {
+  root: clientModulesDirectory,
+  prefix: `${clientModulesURLPath}/`,
+  index: false,
+  decorateReply: false,
+  cacheControl: false,
+  setHeaders(res, filePath) {
+    const relPath = path.relative(clientModulesDirectory, filePath)
+    const pkgDirName = relPath.match(/^(@[^/]+\/[^/]+|[^/]+)/)?.[1] ?? ''
+    const isVersioned = /^(@[^/]+\/)?[^/]+@/.test(pkgDirName)
+    const isSymlink =
+      Boolean(pkgDirName) &&
+      fs.lstatSync(path.join(clientModulesDirectory, pkgDirName)).isSymbolicLink()
+    res.setHeader(
+      'Cache-Control',
+      isVersioned && !isSymlink ? 'public, max-age=31536000, immutable' : 'max-age=0',
+    )
+  },
+})
 
 // Declare routes
-await Promise.all(routes.map(async ({
-  method = 'get',
-  pattern,
-  middlewares = [],
-  handler
-}) => {
-  app.route({
-    method: method.toUpperCase(),
-    url: pattern,
-    preHandler: middlewares,
-    handler: async (request, reply) => {
-      let routeHandler;
-      try {
-        // Lazy-load the routes so that node.js doesn't incur a heavy start-up
-        // cost both on production and dev (speeds up nodemon reload).
-        if (!routeHandler) {
-          // Hot module reloading if available (on dev, with dynohot)
-          import.meta.hot?.accept(`./routes/${handler}`);
-          routeHandler = (await import(`./routes/${handler}`)).default;
+await Promise.all(
+  routes.map(async ({ method = 'GET', pattern, handler: fetchHandler }) => {
+    app.route({
+      method: /** @type {import('fastify').HTTPMethods} */ (method.toUpperCase()),
+      url: pattern,
+      async handler(req, reply) {
+        if (isDevelopment) {
+          // oxlint-disable-next-line no-console
+          console.log('Request:', req.method, req.url)
         }
-      } catch (err) {
-        console.error('Could not find handler file:', handler);
-        throw err;
-      }
-      return routeHandler(request, reply);
-    }
-  });
-}));
+        try {
+          const routeHandler = (await fetchHandler()).default
+          return routeHandler(req, reply)
+        } catch (err) {
+          // oxlint-disable-next-line no-console
+          console.error('Could not resolve handler file for route:', method.toUpperCase(), pattern)
+          throw err
+        }
+      },
+    })
+  }),
+)
 
-// Global error handler
-app.setErrorHandler((error, request, reply) => {
-  console.error(error);
-  reply.status(500).send('Unexpected error');
-});
+app.setErrorHandler(function (error, request, reply) {
+  if (error instanceof Fastify.errorCodes.FST_ERR_BAD_STATUS_CODE) {
+    // Log error
+    this.log.error(error)
+    // Send error response
+    reply.status(500).send('Unexpected error')
+  } else {
+    // fastify will use parent error handler to handle this
+    reply.send(error)
+  }
+})
 
 try {
-  await app.listen({ port, host: '0.0.0.0' }, async () => {
-    // Hot module reloading if available (on dev, with dynohot)
-    if (import.meta.hot) {
-      const { WebSocket } = await import('ws');
-      const maxRetries = 100;
-      const retryDelay = 1000;
-
-      let browserReloadServerWs = null;
-
-      import.meta.hot.on("message", () => {
-        browserReloadServerWs?.send(JSON.stringify({ type: 'server-reloaded' }));
-      });
-
-      (async function connectWebSocket(retryCount = 0) {
-        let ws;
-        try {
-          ws = new WebSocket(`ws://localhost:${livereloadServerPort}`);
-
-          ws.on('open', () => {
-            browserReloadServerWs = ws;
-            retryCount = 0;
-            browserReloadServerWs.send(JSON.stringify({ type: 'server-reloaded' }));
-          });
-
-          let errorMessage = null;
-          ws.on('close', async () => {
-            browserReloadServerWs = null;
-            if (retryCount < maxRetries) {
-              console.warn(`Browser reload server disconnected${errorMessage ? ` (${errorMessage})` : ''}. Retrying (${retryCount + 1}/${maxRetries})...`);
-              await new Promise(resolve => setTimeout(resolve, retryDelay));
-              connectWebSocket(retryCount + 1);
-            } else {
-              console.warn(`'Browser reload server disconnected${errorMessage ? ` (${errorMessage})` : ''}. Retries exhausted.`);
-            }
-            errorMessage = null;
-          });
-
-          ws.on('error', (error) => {
-            browserReloadServerWs = null;
-            errorMessage = error.message;
-            ws.close();
-          });
-        } catch (error) {
-          ws.close();
-          browserReloadServerWs = null;
-        }
-      })();
-    }
-  });
-  console.log(`Server running at http://localhost:${port}`);
+  await app.listen({ port })
+  // oxlint-disable-next-line no-console
+  console.log(`Server running at https://localhost:${port}`)
 } catch (err) {
-  console.error(err);
-  process.exit(1);
+  app.log.error(err)
+  process.exit(1)
 }

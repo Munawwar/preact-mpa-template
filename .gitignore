@@ -1,5 +1,15 @@
-.DS_Store
-__ignore__
 node_modules/
+client/client_modules/
+client/importmap.json
+client/.nudeps/
+certs/
+hash.txt
+dist/
 dist-ssr/
 public/dist/
+
+# others
+.DS_Store
+Thumbs.db
+__ignore__
+.vscode/
