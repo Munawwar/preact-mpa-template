@@ -40,7 +40,7 @@ npm run hash
 npm run start
 ```
 
-VSCode note: Install the [htm-tools](https://github.com/Munawwar/htm-tools) VS Code extension (`htm-vscode.vsix`) for syntax highlighting, autocompletion, hover types, and live HTML/TypeScript diagnostics inside `htm` template literals (and optionally [es6-string-html](https://marketplace.visualstudio.com/items?itemName=Tobermory.es6-string-html) for the server's `/* html */` string templates).
+VSCode note: Install the [htm-tools](https://github.com/Munawwar/htm-tools) VS Code extension (`htm-vscode.vsix`) for syntax highlighting (both `htm` tagged templates and `/* html */` string templates), autocompletion, hover types, and live HTML/TypeScript diagnostics.
 
 ## Type checking and linting
 
