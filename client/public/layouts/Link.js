@@ -2,7 +2,7 @@ import { html } from 'htm/preact'
 import { usePageContext } from '../usePageContext.js'
 
 /**
- * @param {import('preact').JSX.AnchorHTMLAttributes<HTMLAnchorElement>} props
+ * @param {import('preact').AnchorHTMLAttributes<HTMLAnchorElement>} props
  */
 function Link(props) {
   const pageContext = usePageContext()

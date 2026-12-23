@@ -8,6 +8,7 @@ const excludedImports = [
   'htm/react',
   'preact/compat',
   'preact/compat/client',
+  'preact/compat/compiler-runtime',
   'preact/compat/jsx-dev-runtime',
   'preact/compat/jsx-runtime',
   'preact/compat/package.json',
