@@ -30,7 +30,7 @@
     "@types/node": "^22.20.8",
     "concurrently": "^10.1.0",
     "hot-hook": "^1.1.0",
-    "htm-tools": "^0.1.0",
+    "htm-tools": "^0.1.1",
     "livereload": "^0.10.3",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
