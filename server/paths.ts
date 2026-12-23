@@ -16,7 +16,7 @@ const importMapFile = path.join(clientDirectory, 'importmap.json')
 const serverDefaultPort = 5132
 const livereloadServerPort = 35729
 
-async function computePublicDirHash() {
+async function computePublicDirHash(): Promise<string> {
   const { hash } = await hashElement(publicDirectory, {
     algo: 'sha256',
     folders: { exclude: ['.*'] },
@@ -26,8 +26,7 @@ async function computePublicDirHash() {
 }
 
 const hashFile = path.join(__dirname, 'hash.txt')
-/** @type {string} */
-let publicURLPath
+let publicURLPath: string
 
 if (isProduction && fs.existsSync(hashFile)) {
   publicURLPath = `/public/${(await fsPromises.readFile(hashFile, { encoding: 'utf-8' })).trim()}`

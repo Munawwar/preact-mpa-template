@@ -4,12 +4,13 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "lib": ["ESNext"],
-    "allowJs": true,
-    "checkJs": true,
-    "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "strict": true,
     "skipLibCheck": true
   },
-  "include": ["types.d.ts", "**/*.js"],
+  "include": ["modules.d.ts", "**/*.ts"],
   "exclude": ["node_modules"]
 }

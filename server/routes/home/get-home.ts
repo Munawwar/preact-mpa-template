@@ -1,12 +1,9 @@
 import { stringify } from 'html-safe-json'
-import getPage from '../../getPage.js'
-import { publicURLPath } from '../../paths.js'
+import getPage from '../../getPage.ts'
+import { publicURLPath } from '../../paths.ts'
+import type { AppReply, AppRequest } from '../../types.ts'
 
-/**
- * @param {AppRequest} req
- * @param {AppReply} reply
- */
-export default async (req, reply) => {
+export default async (req: AppRequest, reply: AppReply) => {
   const {
     js,
     preloadJs,
@@ -14,10 +11,10 @@ export default async (req, reply) => {
     exports: { pageToHtml },
     liveReloadScript,
     importMaps,
-  } = await getPage('about', req.hostname)
+  } = await getPage('home', req.hostname)
 
   const { pathname } = new URL(req.url, 'http://localhost')
-  const pageContext = { urlPathname: pathname, publicURLPath }
+  const pageContext = { counter: 10, urlPathname: pathname, publicURLPath }
   const pageHtml = await pageToHtml(pageContext)
   const html = /* html */ `
     <!DOCTYPE html>

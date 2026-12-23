@@ -8,7 +8,7 @@ Example repo to start a multi-page app/website (MPA) with Preact and Fastify ([e
 - <span aria-hidden>⚡</span> Preloads pages on mouse hover / touch start (using [instant.page](https://instant.page/)²)
 - <span aria-hidden>🌐</span> Static files deployable to S3 behind a CDN
 
-NOTE: Requires Node.js 22.18+ (active/maintenance LTS) for `module.register()` ([hot-hook](https://github.com/Julien-R44/hot-hook)) and `node --watch` during development.
+NOTE: Requires Node.js 22.18+ (active/maintenance LTS) for native TypeScript type stripping (`server/*.ts`), `module.register()` ([hot-hook](https://github.com/Julien-R44/hot-hook)), and `node --watch` during development.
 
 ¹ Well, `npm install` is like a little build step, and [Nudeps](https://github.com/nudeps/nudeps) is used for client dependencies. There is a tiny folder hash build step for busting app files cache as well.
 
@@ -54,7 +54,7 @@ npm run typecheck  # htm-tools types (client) + tsc (server)
 
 ## Structure
 
-Example server uses a config file for mapping URL pattern to server handling function. Config file is at `server/routes/routes.js`. This gives full flexibility on how routes and URLs are handled.
+Example server uses a config file for mapping URL pattern to server handling function. Config file is at `server/routes/routes.ts`. This gives full flexibility on how routes and URLs are handled.
 
 Entry files to a page should be placed in `client/public/pages/{name}/{name}.page.js` and use `initializePage` from `client/public/page-common.js` to both server-render and hydrate `#root` in the browser.
 

@@ -26,10 +26,3 @@ declare module 'livereload' {
 
   export function createServer(options?: LiveReloadServerOptions): LiveReloadServer
 }
-
-type AppServer = import('node:http').Server | import('node:http2').Http2SecureServer
-type AppRequest = import('fastify').FastifyRequest<
-  import('fastify').RouteGenericInterface,
-  AppServer
->
-type AppReply = import('fastify').FastifyReply<import('fastify').RouteGenericInterface, AppServer>

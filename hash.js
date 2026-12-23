@@ -1,6 +1,6 @@
 /* oxlint-disable no-console */
 import fs from 'node:fs'
-import { computePublicDirHash } from './server/paths.js'
+import { computePublicDirHash } from './server/paths.ts'
 
 const hash = await computePublicDirHash()
 

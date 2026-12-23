@@ -15,9 +15,9 @@
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "ci:all": "npm ci && npm --prefix server ci && npm --prefix client ci",
     "dev": "concurrently -i -c \"auto\" \"npm:watch:server\" \"npm:watch:livereload\"",
-    "watch:server": "node --watch --watch-path=server/server.js --watch-path=server/paths.js --watch-path=server/getPage.js --watch-path=server/routes/routes.js --import=hot-hook/register server/server.js",
-    "watch:livereload": "node --watch --watch-path=server/livereload.js server/livereload.js",
-    "start": "NODE_ENV=production node server/server.js",
+    "watch:server": "node --watch --watch-path=server/server.ts --watch-path=server/paths.ts --watch-path=server/getPage.ts --watch-path=server/routes/routes.ts --import=hot-hook/register server/server.ts",
+    "watch:livereload": "node --watch --watch-path=server/livereload.ts server/livereload.ts",
+    "start": "NODE_ENV=production node server/server.ts",
     "hash": "node hash.js",
     "lint": "oxlint && htm-tools lint client/public",
     "lint:fix": "oxlint --fix",
@@ -41,7 +41,7 @@
   },
   "hotHook": {
     "boundaries": [
-      "./server/routes/**/*.js",
+      "./server/routes/*/*.ts",
       "./client/public/**/*.page.js"
     ]
   }
